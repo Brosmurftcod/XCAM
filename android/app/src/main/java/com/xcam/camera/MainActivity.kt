@@ -35,62 +35,31 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.xcam.camera.camera.CameraEngine
-import com.xcam.camera.camera.CameraManager
-import com.xcam.camera.camera.PhysicalCameraManager
-import com.xcam.camera.camera.UltraWideCameraController
-import com.xcam.camera.data.GalleryManager
-import com.xcam.camera.data.PerformanceMonitor
-import com.xcam.camera.imaging.ComputationalPhotography
-import com.xcam.camera.stabilization.HorizonLockEngine
-import com.xcam.camera.stabilization.StabilizationEngine
-import com.xcam.camera.tracking.SubjectTrackingEngine
 import com.xcam.camera.ui.CameraScreen
 import com.xcam.camera.ui.DiagnosticsScreen
 import com.xcam.camera.ui.GalleryScreen
 import com.xcam.camera.ui.LiquidGlassSurface
 import com.xcam.camera.ui.SettingsScreen
 import com.xcam.camera.ui.XcamAmber
-import com.xcam.camera.video.VideoRecordingEngine
-import com.xcam.camera.zoom.ZoomEngine
 
 private enum class AppRoute { CAMERA, DIAGNOSTICS, GALLERY, SETTINGS }
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var physicalCameraManager: PhysicalCameraManager
-    private lateinit var cameraManager: CameraManager
-    private lateinit var ultraWideController: UltraWideCameraController
-    private lateinit var horizonLockEngine: HorizonLockEngine
-    private lateinit var cameraEngine: CameraEngine
-    private lateinit var videoEngine: VideoRecordingEngine
-    private lateinit var galleryManager: GalleryManager
-    private lateinit var performanceMonitor: PerformanceMonitor
+    private val container get() = (application as XcamApplication).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        physicalCameraManager = PhysicalCameraManager(this)
-        cameraManager = CameraManager(this)
-        ultraWideController = UltraWideCameraController(physicalCameraManager)
-        horizonLockEngine = HorizonLockEngine(this, ultraWideController)
-        cameraEngine = CameraEngine(
-            context = this,
-            physicalCameraManager = physicalCameraManager,
-            cameraManager = cameraManager,
-            ultraWideController = ultraWideController,
-            horizonLockEngine = horizonLockEngine,
-            stabilizationEngine = StabilizationEngine(),
-            zoomEngine = ZoomEngine(),
-            trackingEngine = SubjectTrackingEngine(),
-            computationalPhoto = ComputationalPhotography()
-        )
-        videoEngine = VideoRecordingEngine(this)
-        galleryManager = GalleryManager(this)
-        performanceMonitor = PerformanceMonitor(this)
+        val physicalCameraManager = container.physicalCameraManager
+        val cameraEngine = container.cameraEngine
+        val videoEngine = container.videoRecordingEngine
+        val galleryManager = container.galleryManager
+        val performanceMonitor = container.performanceMonitor
+        val settingsManager = container.settingsManager
 
-        val settingsManager = (application as XcamApplication).settingsManager
+        lifecycle.addObserver(container.lifecycleObserver)
 
         setContent {
             val requiredPerms = arrayOf(
@@ -191,15 +160,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        horizonLockEngine.stop()
-        cameraManager.closeCamera()
-    }
-
     override fun onDestroy() {
         super.onDestroy()
-        cameraEngine.release()
+        if (isFinishing) {
+            container.releaseAll()
+        }
     }
 
     private fun queryFreeStorageGb(): Float {

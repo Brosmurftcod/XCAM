@@ -12,6 +12,9 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.Executor
 import java.util.concurrent.Semaphore
@@ -19,15 +22,26 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+sealed interface CameraLifecycleState {
+    data object Closed : CameraLifecycleState
+    data class Opening(val cameraId: String) : CameraLifecycleState
+    data class Open(val cameraId: String) : CameraLifecycleState
+    data class SessionActive(val cameraId: String) : CameraLifecycleState
+    data class Error(val cameraId: String, val message: String) : CameraLifecycleState
+}
+
 /**
  * Low-level Camera2 lifecycle and session manager.
  * Manages dedicated camera background thread, open/close lock semaphore,
- * and logical-to-physical OutputConfiguration routing.
+ * reactive [lifecycleState], and logical-to-physical OutputConfiguration routing.
  */
 class CameraManager(context: Context) {
 
     private val systemManager = context.getSystemService(Context.CAMERA_SERVICE) as AndroidCameraManager
     private val openCloseLock = Semaphore(1)
+
+    private val _lifecycleState = MutableStateFlow<CameraLifecycleState>(CameraLifecycleState.Closed)
+    val lifecycleState: StateFlow<CameraLifecycleState> = _lifecycleState.asStateFlow()
 
     private var cameraThread: HandlerThread? = null
     private var cameraHandler: Handler? = null
@@ -79,6 +93,7 @@ class CameraManager(context: Context) {
             throw IllegalStateException("Timed out waiting to acquire Camera2 open lock.")
         }
 
+        _lifecycleState.value = CameraLifecycleState.Opening(info.cameraId)
         return suspendCancellableCoroutine { cont: CancellableContinuation<CameraDevice> ->
             try {
                 systemManager.openCamera(
@@ -88,6 +103,7 @@ class CameraManager(context: Context) {
                             openCloseLock.release()
                             currentDevice = device
                             activeHardwareInfo = info
+                            _lifecycleState.value = CameraLifecycleState.Open(info.cameraId)
                             if (cont.isActive) cont.resume(device)
                         }
 
@@ -95,6 +111,7 @@ class CameraManager(context: Context) {
                             openCloseLock.release()
                             device.close()
                             if (currentDevice == device) currentDevice = null
+                            _lifecycleState.value = CameraLifecycleState.Closed
                             onDisconnected()
                             if (cont.isActive) {
                                 cont.resumeWithException(IllegalStateException("Camera $idToOpen disconnected."))
@@ -105,6 +122,7 @@ class CameraManager(context: Context) {
                             openCloseLock.release()
                             device.close()
                             if (currentDevice == device) currentDevice = null
+                            _lifecycleState.value = CameraLifecycleState.Error(info.cameraId, "Camera2 error $error")
                             onError(error)
                             if (cont.isActive) {
                                 cont.resumeWithException(IllegalStateException("Camera $idToOpen error code $error."))
@@ -115,6 +133,7 @@ class CameraManager(context: Context) {
                 )
             } catch (e: Exception) {
                 openCloseLock.release()
+                _lifecycleState.value = CameraLifecycleState.Error(info.cameraId, e.message ?: "Open failed")
                 if (cont.isActive) cont.resumeWithException(e)
             }
         }
@@ -150,10 +169,12 @@ class CameraManager(context: Context) {
                 object : CameraCaptureSession.StateCallback() {
                     override fun onConfigured(session: CameraCaptureSession) {
                         currentSession = session
+                        _lifecycleState.value = CameraLifecycleState.SessionActive(info.cameraId)
                         if (cont.isActive) cont.resume(session)
                     }
 
                     override fun onConfigureFailed(session: CameraCaptureSession) {
+                        _lifecycleState.value = CameraLifecycleState.Error(info.cameraId, "Session configuration failed")
                         if (cont.isActive) {
                             cont.resumeWithException(
                                 IllegalStateException(
@@ -202,6 +223,7 @@ class CameraManager(context: Context) {
             runCatching { currentDevice?.close() }
             currentDevice = null
             activeHardwareInfo = null
+            _lifecycleState.value = CameraLifecycleState.Closed
         } finally {
             if (acquired) openCloseLock.release()
         }

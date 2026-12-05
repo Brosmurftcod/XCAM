@@ -5,7 +5,8 @@
 - **Android Studio:** Meerkat (2024.3.1) or Narwhal (2025.1+)
 - **JDK:** 17 or 21 (bundled with Android Studio)
 - **Android SDK:** Platform **API 36** (Android 16), Build-Tools `36.0.0` (if building before API 36 SDK is installed locally, temporarily set `compileSdk = 35` and `targetSdk = 35` in `app/build.gradle.kts`)
-- **Gradle:** 8.11.1 (managed via Android Studio sync or `./gradlew`)
+- **Android Gradle Plugin (AGP):** `8.10.0` (configured in `gradle/libs.versions.toml`)
+- **Gradle:** `8.11.1` (pinned in `gradle/wrapper/gradle-wrapper.properties`)
 - **Target Device:** Xiaomi 14 running Android 16 / HyperOS with **USB Debugging** enabled
 
 ---
