@@ -1,0 +1,5 @@
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.xcam.camera.camera.** { *; }
+-keep class com.xcam.camera.stabilization.** { *; }
+-keep class com.xcam.camera.gpu.** { *; }
+-dontwarn android.hardware.camera2.**

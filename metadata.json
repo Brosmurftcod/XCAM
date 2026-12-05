@@ -1,0 +1,6 @@
+{
+  "name": "XCAM — Xiaomi 14 Android Camera Project",
+  "description": "Complete native Kotlin + Camera2 + OpenGL ES 3.0 + AGSL Liquid Glass Android project targeting Xiaomi 14 (Snapdragon 8 Gen 3, Android 16 / HyperOS), with source explorer and downloadable Gradle archive.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

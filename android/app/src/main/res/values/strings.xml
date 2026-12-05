@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">XCAM</string>
+    <string name="permission_camera_rationale">XCAM requires Camera access to inspect Xiaomi 14 hardware sensors and run the real Camera2 pipeline.</string>
+    <string name="permission_audio_rationale">Microphone access is required for video recording and live audio level monitoring.</string>
+    <string name="ultrawide_unavailable_title">Physical Ultra-Wide Camera Unavailable</string>
+    <string name="ultrawide_unavailable_body">HyperOS did not expose an independently addressable physical Ultra-wide sensor via Camera2. Horizon Lock 360° will not silently fall back to the Main lens.</string>
+</resources>
