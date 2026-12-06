@@ -245,6 +245,81 @@ object HorizonCropSolver {
 }
 
 /**
+ * Gimbal-lock-free horizon roll estimator using gravity projection onto the camera image plane.
+ * Avoids Euler-angle singularity when pitching straight up/down (zenith/nadir).
+ */
+data class CameraHorizonEstimate(
+    /** True camera image-plane roll angle in radians [-PI, PI]. */
+    val rollRad: Float,
+    /** Smooth confidence weight [0..1] that drops toward 0 when pointing straight up/down (|pitch| > ~65°). */
+    val horizonConfidence: Float,
+    /** Estimated pitch tilt in degrees [0 = horizontal, 90 = straight up/down]. */
+    val tiltFromHorizonDeg: Float
+)
+
+object HorizonGeometry {
+    /**
+     * Projects world gravity (0, +1, 0) through [deviceOrientation] into the device body frame,
+     * accounts for [displayRotationDeg] (0/90/180/270) and rear/front facing, and returns
+     * the exact optical-axis roll angle plus nadir/zenith attenuation weight.
+     */
+    fun estimateCameraRoll(
+        deviceOrientation: Quaternion,
+        displayRotationDeg: Int = 0,
+        isFrontCamera: Boolean = false
+    ): CameraHorizonEstimate {
+        // Gravity direction in Android sensor body frame (+X right, +Y up, +Z out of screen)
+        val gBody = deviceOrientation.conjugate().rotateVector(0f, 1f, 0f)
+        val gx = gBody[0]
+        val gy = gBody[1]
+        val gz = gBody[2]
+
+        // Magnitude of gravity projected onto the camera's XY image plane
+        val horizMag = sqrt(gx * gx + gy * gy).coerceIn(0f, 1f)
+        val tiltDeg = Math.toDegrees(acos(horizMag.toDouble())).toFloat()
+
+        // Smooth Hermite ramp-down near nadir/zenith so camera never spins when pointing at floor/sky
+        val confidence = smoothstep(0.15f, 0.42f, horizMag)
+
+        // Optical-axis roll in portrait upright frame (0 when phone is upright and gy = +1, gx = 0)
+        var roll = atan2(gx, gy)
+        val rotRad = Math.toRadians((((displayRotationDeg % 360) + 360) % 360).toDouble()).toFloat()
+        roll = wrapPi(roll - rotRad)
+        if (isFrontCamera) roll = -roll
+
+        return CameraHorizonEstimate(
+            rollRad = roll,
+            horizonConfidence = confidence,
+            tiltFromHorizonDeg = tiltDeg
+        )
+    }
+
+    /**
+     * Softly clamps roll magnitude near [limitRad] using smooth saturation
+     * so hitting the stabilization margin never feels like a hard mechanical bump.
+     */
+    fun softClampRoll(rollRad: Float, limitRad: Float): Float {
+        if (limitRad >= Math.PI.toFloat() * 1.9f) return rollRad
+        val safeLimit = limitRad.coerceAtLeast(0.05f)
+        val normalized = rollRad / safeLimit
+        return safeLimit * kotlin.math.tanh(normalized.toDouble()).toFloat()
+    }
+
+    fun wrapPi(rad: Float): Float {
+        var r = rad
+        val twoPi = (Math.PI * 2.0).toFloat()
+        while (r > Math.PI) r -= twoPi
+        while (r < -Math.PI) r += twoPi
+        return r
+    }
+
+    fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
+        val t = ((x - edge0) / (edge1 - edge0).coerceAtLeast(1e-5f)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+}
+
+/**
  * Complementary Gyroscope + Accelerometer sensor fusion filter that resists
  * linear acceleration spikes (walking, rapid rotation) while preventing long-term roll drift.
  */

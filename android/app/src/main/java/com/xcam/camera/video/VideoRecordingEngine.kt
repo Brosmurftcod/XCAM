@@ -67,12 +67,14 @@ class VideoRecordingEngine(private val context: Context) {
         preset: VideoQualityPreset,
         includeAudio: Boolean,
         orientationHintDeg: Int = 90,
-        hdrTenBit: Boolean = false
+        hdrTenBit: Boolean = false,
+        customSize: Size? = null
     ): Result<Surface> = runCatching {
         releaseInternal()
+        val videoSize = customSize ?: preset.size
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val tag = if (preset.name.startsWith("EXTREME_LOCK")) "XCAM_HL360" else "XCAM_VID"
+        val tag = if (preset.name.startsWith("EXTREME_LOCK")) "XCAM_HL" else "XCAM_VID"
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, "${tag}_$stamp.mp4")
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -91,7 +93,7 @@ class VideoRecordingEngine(private val context: Context) {
             setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             setOutputFile(pfd.fileDescriptor)
             setVideoEncoder(MediaRecorder.VideoEncoder.HEVC)
-            setVideoSize(preset.size.width, preset.size.height)
+            setVideoSize(videoSize.width, videoSize.height)
             setVideoFrameRate(preset.defaultFps)
             setVideoEncodingBitRate(preset.bitrateBps)
             if (includeAudio) {

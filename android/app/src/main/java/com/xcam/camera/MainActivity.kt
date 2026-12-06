@@ -3,9 +3,8 @@ package com.xcam.camera
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.os.Environment
-import android.os.StatFs
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,10 +87,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            var route by remember { mutableStateOf(AppRoute.CAMERA) }
+            var route by rememberSaveable { mutableStateOf(AppRoute.CAMERA) }
             val report by physicalCameraManager.report.collectAsState()
             val perf by performanceMonitor.snapshot.collectAsState()
-            val freeGb = remember { queryFreeStorageGb() }
+
+            // Stage 7: Predictive-back-compatible OnBackPressedDispatcher integration.
+            // Pressing/swiping back on any secondary screen returns to CAMERA instead of exiting.
+            BackHandler(enabled = route != AppRoute.CAMERA) {
+                route = AppRoute.CAMERA
+            }
 
             if (!hasCameraPerm) {
                 Column(
@@ -125,8 +130,6 @@ class MainActivity : ComponentActivity() {
                     AppRoute.CAMERA -> CameraScreen(
                         cameraEngine = cameraEngine,
                         videoEngine = videoEngine,
-                        perfSnapshot = perf,
-                        freeStorageGb = freeGb,
                         onOpenDiagnostics = {
                             performanceMonitor.refresh()
                             route = AppRoute.DIAGNOSTICS
@@ -165,12 +168,5 @@ class MainActivity : ComponentActivity() {
         if (isFinishing) {
             container.releaseAll()
         }
-    }
-
-    private fun queryFreeStorageGb(): Float {
-        return runCatching {
-            val stat = StatFs(Environment.getDataDirectory().path)
-            (stat.availableBytes.toDouble() / (1024.0 * 1024.0 * 1024.0)).toFloat()
-        }.getOrDefault(0f)
     }
 }

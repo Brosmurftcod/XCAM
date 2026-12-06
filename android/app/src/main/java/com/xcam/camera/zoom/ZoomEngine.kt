@@ -48,13 +48,15 @@ object ZoomClassifier {
         activeCameraId: String,
         sensorMaxHardwareZoom: Float,
         hasUltraWide: Boolean,
-        hasTelephoto: Boolean
+        hasTelephoto: Boolean,
+        ultraWideOptical: Float = 0.6f,
+        telephotoOptical: Float = 3.2f
     ): ZoomState {
-        val clamped = requestedZoom.coerceIn(if (hasUltraWide) 0.6f else 1.0f, MAX_ZOOM)
+        val clamped = requestedZoom.coerceIn(if (hasUltraWide) ultraWideOptical else 1.0f, MAX_ZOOM)
         val baseOptical = when (activeLens) {
-            LensRole.ULTRA_WIDE -> 0.6f
+            LensRole.ULTRA_WIDE -> ultraWideOptical
             LensRole.MAIN -> 1.0f
-            LensRole.TELEPHOTO -> if (hasTelephoto) 3.2f else 1.0f
+            LensRole.TELEPHOTO -> if (hasTelephoto) telephotoOptical else 1.0f
             LensRole.SUPER_TELEPHOTO -> 5.0f
             else -> 1.0f
         }
@@ -109,7 +111,9 @@ class ZoomEngine {
         requestedZoom: Float,
         activeCamera: CameraHardwareInfo,
         hasUltraWide: Boolean,
-        hasTelephoto: Boolean
+        hasTelephoto: Boolean,
+        ultraWideOptical: Float = 0.6f,
+        telephotoOptical: Float = 3.2f
     ): ZoomState {
         return ZoomClassifier.evaluate(
             requestedZoom = requestedZoom,
@@ -117,7 +121,9 @@ class ZoomEngine {
             activeCameraId = activeCamera.cameraId,
             sensorMaxHardwareZoom = activeCamera.zoomRatioRange.upper.coerceAtLeast(activeCamera.maxDigitalZoom),
             hasUltraWide = hasUltraWide,
-            hasTelephoto = hasTelephoto
+            hasTelephoto = hasTelephoto,
+            ultraWideOptical = ultraWideOptical,
+            telephotoOptical = telephotoOptical
         )
     }
 

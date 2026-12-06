@@ -1,10 +1,11 @@
 package com.xcam.camera.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,17 +13,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -33,8 +38,7 @@ import com.xcam.camera.camera.DeviceCameraReport
 import com.xcam.camera.data.PerformanceSnapshot
 
 /**
- * Hardware Diagnostics & Performance Dashboard (Phases 1, 3, 12).
- * Displays actual Camera2 capabilities probed on the physical device.
+ * Clean modern Camera2 Hardware Diagnostics & Performance screen.
  */
 @Composable
 fun DiagnosticsScreen(
@@ -47,128 +51,159 @@ fun DiagnosticsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF07080B))
+            .background(SurfaceBlack)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LiquidGlassIconButton(onClick = onBack, size = 38.dp) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LiquidGlassIconButton(onClick = onBack, size = 38.dp, subtle = true) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                 }
                 Column {
-                    Text("Camera2 Diagnostics", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Hardware Info", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                     Text(
-                        text = report?.let { "${it.deviceModel} • Android ${it.androidVersion} (API ${it.apiLevel})" } ?: "Inspecting…",
-                        color = Color.White.copy(alpha = 0.6f),
+                        text = report?.let { "${it.deviceModel} · Android ${it.androidVersion} (API ${it.apiLevel})" } ?: "Inspecting…",
+                        color = TextMuted,
                         fontSize = 11.sp
                     )
                 }
             }
-            LiquidGlassSurface(
-                modifier = Modifier.clickable(onClick = onRefresh),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text("Re-Probe", color = XcamCyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            LiquidGlassIconButton(onClick = onRefresh, size = 38.dp, subtle = true) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "Re-probe", tint = TextPrimary, modifier = Modifier.size(19.dp))
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
 
-        // Live Performance & Thermal Dashboard
-        LiquidGlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            contentPadding = PaddingValues(12.dp)
+        // Clean metrics strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(SurfaceElevated)
+                .border(0.6.dp, HairlineSubtle, RoundedCornerShape(18.dp))
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                GlassTelemetryChip("FPS", "%.1f".format(perf.fps), XcamCyan)
-                GlassTelemetryChip("Thermal", perf.thermalLabel, if (perf.isThrottling) XcamRecordRed else Color(0xFF4ADE80))
-                GlassTelemetryChip("RAM", "${perf.usedMemoryMb} MB")
-                GlassTelemetryChip("Top IDs", "${report?.topLevelCameraIds?.size ?: 0}")
-            }
+            GlassTelemetryChip("FPS", "%.0f".format(perf.fps), XcamCyan)
+            GlassTelemetryChip("Thermal", perf.thermalLabel, if (perf.isThrottling) XcamRecordRed else XcamGreen)
+            GlassTelemetryChip("RAM", "${perf.usedMemoryMb} MB")
+            GlassTelemetryChip("IDs", "${report?.topLevelCameraIds?.size ?: 0}")
         }
 
         Spacer(Modifier.height(10.dp))
 
-        // Horizon Lock 360° Ultra-Wide Verification Banner
+        // Horizon Lock physical Ultra-Wide readiness card
         val uw = report?.resolvedUltraWide
-        LiquidGlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            highlighted = true,
-            accentColor = if (uw != null) Color(0xFF22C55E) else XcamRecordRed,
-            contentPadding = PaddingValues(12.dp)
+        val statusColor = if (uw != null) XcamGreen else XcamRecordRed
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(statusColor.copy(alpha = 0.08f))
+                .border(0.65.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                .padding(14.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(statusColor)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = if (uw != null) "HORIZON LOCK 360° READY — Physical Ultra-Wide ID ${uw.cameraId}"
-                    else "HORIZON LOCK 360° BLOCKED — Physical Ultra-Wide Not Exposed",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    text = if (uw != null) "Horizon Lock Ready · Ultra-Wide #${uw.cameraId}" else "Ultra-Wide Restricted by HAL",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
                 )
                 Text(
                     text = uw?.let {
-                        "Access: ${it.accessMode} • ${"%.1f".format(it.focalLength35mmEq)}mm eq. • FOV ${"%.0f".format(it.horizontalFovDeg)}° • TS=${it.timestampSource}"
-                    } ?: (report?.ultraWideRestrictionReason ?: "Run probe on physical Xiaomi 14."),
-                    color = Color.White.copy(alpha = 0.78f),
-                    fontSize = 11.sp
+                        "${it.accessMode} · ${"%.1f".format(it.focalLength35mmEq)}mm eq · ${"%.0f".format(it.horizontalFovDeg)}° FOV"
+                    } ?: (report?.ultraWideRestrictionReason ?: "Open on Xiaomi 14 to probe Camera2."),
+                    color = TextSecondary,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
                 )
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "DETECTED SENSORS (TAP TO ACTIVATE)",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+            color = TextMuted,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+        )
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(report?.allCameras.orEmpty()) { cam ->
-                LiquidGlassSurface(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelectCamera(cam) },
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(12.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(SurfaceElevated)
+                        .border(0.6.dp, HairlineSubtle, RoundedCornerShape(18.dp))
+                        .clickable { onSelectCamera(cam) }
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(
-                                text = "ID ${cam.cameraId} — ${cam.role.label} ${if (cam.isLogicalMultiCamera) "(Logical)" else "(Physical)"}",
-                                color = XcamAmber,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                            Text(cam.hardwareLevel, color = XcamCyan, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                        }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "Access: ${cam.accessMode}${cam.parentLogicalId?.let { " via logical #$it" } ?: ""}",
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 11.sp
+                            text = "${cam.role.label} · ID ${cam.cameraId}",
+                            color = XcamAmber,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
                         )
                         Text(
-                            text = "Focal: ${cam.primaryFocalLengthMm}mm (${"%.1f".format(cam.focalLength35mmEq)}mm eq.) • FOV: ${"%.1f".format(cam.horizontalFovDeg)}° • MaxZoom: ${"%.1f".format(cam.maxDigitalZoom)}x",
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        Text(
-                            text = "OIS:${cam.supportsOis}  EIS:${cam.supportsEis}  RAW:${cam.supportsRaw}  HEIF:${cam.supportsHeif}  HDR10:${cam.supportsTenBitHdr}  MaxRes:${cam.supportsUltraHighRes}",
-                            color = Color.White.copy(alpha = 0.75f),
-                            fontSize = 10.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        Text(
-                            text = "Max JPEG: ${cam.jpegSizes.firstOrNull() ?: "—"} • FPS: ${cam.fpsRanges.joinToString { "[${it.lower}-${it.upper}]" }}",
-                            color = Color.White.copy(alpha = 0.55f),
+                            text = "${if (cam.isLogicalMultiCamera) "LOGICAL" else "PHYSICAL"} · ${cam.hardwareLevel}",
+                            color = TextMuted,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
                         )
                     }
+                    Text(
+                        text = "${cam.primaryFocalLengthMm}mm (${"%.1f".format(cam.focalLength35mmEq)}mm eq) · ${"%.0f".format(cam.horizontalFovDeg)}° FOV · Max ${"%.1f".format(cam.maxDigitalZoom)}×",
+                        color = TextPrimary.copy(alpha = 0.88f),
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    val badges = buildList {
+                        if (cam.supportsOis) add("OIS")
+                        if (cam.supportsEis) add("EIS")
+                        if (cam.supportsRaw) add("RAW")
+                        if (cam.supportsHeif) add("HEIF")
+                        if (cam.supportsTenBitHdr) add("10-bit HDR")
+                    }
+                    if (badges.isNotEmpty()) {
+                        Text(
+                            text = badges.joinToString("  ·  "),
+                            color = XcamCyan.copy(alpha = 0.9f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Text(
+                        text = "Max Still: ${cam.jpegSizes.firstOrNull() ?: "—"} · ${cam.accessMode}${cam.parentLogicalId?.let { " (via #$it)" } ?: ""}",
+                        color = TextMuted,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
                 }
             }
         }

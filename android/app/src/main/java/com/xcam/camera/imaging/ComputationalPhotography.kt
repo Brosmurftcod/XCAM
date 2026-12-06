@@ -6,20 +6,8 @@ enum class ShootingMode(
     val supportsHorizonLock: Boolean = false,
     val description: String
 ) {
-    PHOTO("Photo", false, false, "Standard high-DR computational capture"),
-    VIDEO("Video", true, true, "1080p/4K video with Hybrid Stab & Horizon Lock 360°"),
-    PRO("Pro", false, false, "Manual ISO, shutter, focus, WB, RAW DNG, histogram"),
-    NIGHT("Night", false, false, "Multi-frame low-light alignment & noise reduction"),
-    PORTRAIT("Portrait", false, false, "Subject-focused metering with edge-aware depth blur"),
-    LONG_EXPOSURE("Long Exp", false, false, "Multi-frame temporal light averaging"),
-    PANORAMA("Panorama", false, false, "Guided horizontal frame capture sequence"),
-    MACRO("Macro", false, false, "Minimum focus distance close-up capture"),
-    SLOW_MOTION("Slow-Mo", true, false, "High FPS recording where supported by HAL"),
-    TIME_LAPSE("Time-Lapse", true, false, "Interval frame recording"),
-    ASTRO("Astro", false, false, "Tripod multi-exposure starfield stacking"),
-    DOCUMENT("Document", false, false, "High-contrast flat-field page capture"),
-    HIGH_RES("High Res", false, false, "Maximum resolution remosaic stream if exposed"),
-    AI_ZOOM("AI Zoom", false, false, "Up to 120x computational burst zoom")
+    PHOTO("Photo", false, false, "High-quality photograph capture"),
+    VIDEO("Video", true, true, "Stabilized video recording with Horizon Lock")
 }
 
 data class SceneAnalysis(

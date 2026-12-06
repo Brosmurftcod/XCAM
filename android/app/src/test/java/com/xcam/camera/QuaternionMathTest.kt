@@ -76,4 +76,25 @@ class QuaternionMathTest {
         val mid = Quaternion.slerp(a, b, 0.5f)
         assertEquals(1f, abs(mid.w), 1e-4f)
     }
+
+    @Test
+    fun nadirPitchAttenuatesHorizonConfidenceSmoothly() {
+        // Upright phone -> confidence == 1.0
+        val upright = com.xcam.camera.stabilization.HorizonGeometry.estimateCameraRoll(Quaternion.IDENTITY)
+        assertEquals(1f, upright.horizonConfidence, 0.01f)
+        assertEquals(0f, upright.rollRad, 0.01f)
+
+        // Phone pitched 88° straight down around X axis -> confidence drops to ~0 (no gimbal-lock spin)
+        val nadirQ = Quaternion.fromAxisAngle(1f, 0f, 0f, Math.toRadians(88.0).toFloat())
+        val nadir = com.xcam.camera.stabilization.HorizonGeometry.estimateCameraRoll(nadirQ)
+        assertTrue("Expected low horizon confidence near nadir, got ${nadir.horizonConfidence}", nadir.horizonConfidence < 0.05f)
+    }
+
+    @Test
+    fun softClampRollRemainsWithinLimit() {
+        val limit = Math.toRadians(45.0).toFloat()
+        val extreme = Math.toRadians(120.0).toFloat()
+        val clamped = com.xcam.camera.stabilization.HorizonGeometry.softClampRoll(extreme, limit)
+        assertTrue(clamped < limit && clamped > limit * 0.9f)
+    }
 }
