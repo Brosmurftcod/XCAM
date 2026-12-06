@@ -445,10 +445,10 @@ class CameraEngine(
             if (_flashMode.value == FlashMode.TORCH) CameraMetadata.FLASH_MODE_TORCH else CameraMetadata.FLASH_MODE_OFF
         )
 
-        val continuity = physicalCameraManager.lastContinuitySnapshot
-        val ev = continuity.evCompensationSteps.coerceIn(info.exposureCompRange.lower, info.exposureCompRange.upper)
+        val currentOpts = _options.value
+        val ev = currentOpts.evCompensationSteps.coerceIn(info.exposureCompRange.lower, info.exposureCompRange.upper)
         builder.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, ev)
-        builder.set(CaptureRequest.CONTROL_AWB_MODE, continuity.awbMode)
+        builder.set(CaptureRequest.CONTROL_AWB_MODE, currentOpts.wbMode)
 
         if (!info.isFixedFocus) {
             builder.set(

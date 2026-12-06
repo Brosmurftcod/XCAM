@@ -390,7 +390,8 @@ class HorizonLockEngine(
         val floor = poseHistory.floorEntry(targetTsNs)
         val ceil = poseHistory.ceilingEntry(targetTsNs)
         return when {
-            floor == null -> ceil.value
+            floor == null && ceil == null -> imuFilter.currentOrientation()
+            floor == null -> ceil!!.value
             ceil == null -> floor.value
             floor.key == ceil.key -> floor.value
             else -> {

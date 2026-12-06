@@ -433,10 +433,10 @@ fun CameraScreen(
                     }
 
                     // Shutter capture blink feedback
-                    AnimatedVisibility(
+                    OverlayFadeVisibility(
                         visible = shutterFlash,
-                        enter = fadeIn(tween(30)),
-                        exit = fadeOut(tween(110))
+                        enterDurationMs = 30,
+                        exitDurationMs = 110
                     ) {
                         Box(
                             modifier = Modifier
@@ -446,10 +446,10 @@ fun CameraScreen(
                     }
 
                     // Tap-to-focus reticle anchored at the ACTUAL tapped coordinate
-                    AnimatedVisibility(
+                    OverlayFadeVisibility(
                         visible = focusTapVisible,
-                        enter = fadeIn(tween(120)),
-                        exit = fadeOut(tween(260))
+                        enterDurationMs = 120,
+                        exitDurationMs = 260
                     ) {
                         val halfPx = with(density) { 32.dp.toPx() }
                         FocusReticle(
@@ -870,6 +870,22 @@ fun CameraScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun OverlayFadeVisibility(
+    visible: Boolean,
+    enterDurationMs: Int,
+    exitDurationMs: Int,
+    content: @Composable () -> Unit
+) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(enterDurationMs)),
+        exit = fadeOut(tween(exitDurationMs))
+    ) {
+        content()
     }
 }
 

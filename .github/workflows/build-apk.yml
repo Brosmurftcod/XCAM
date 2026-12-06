@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -34,10 +34,26 @@ jobs:
 
       - name: Build XCAM APK
         working-directory: android
-        run: gradle :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --stacktrace --console=plain 2>&1 | tee build.log
+
+      - name: Publish Build Error Summary
+        if: failure()
+        working-directory: android
+        shell: bash
+        run: |
+          {
+            echo "### Gradle Build Failure (last 100 lines)"
+            echo '```text'
+            tail -n 100 build.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: XCAM-APK
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
